@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tmx version="1.4">
+  <header srclang="en" datatype="plaintext" segtype="sentence" adminlang="en" o-tmf="none" creationtool="manual" creationtoolversion="1"/>
+  <body>
+    <tu>
+      <tuv xml:lang="en"><seg>The Commission adopted 12 proposals.</seg></tuv>
+      <tuv xml:lang="it"><seg>La Commissione ha adottato 12 proposte.</seg></tuv>
+    </tu>
+    <tu>
+      <tuv xml:lang="en"><seg>The meeting starts at 10 a.m.</seg></tuv>
+      <tuv xml:lang="it"><seg>La riunione inizia alle 11.</seg></tuv>
+    </tu>
+    <tu>
+      <tuv xml:lang="en"><seg>The Commission adopted 12 proposals.</seg></tuv>
+      <tuv xml:lang="it"><seg>La Commissione ha adottato 12 proposte.</seg></tuv>
+    </tu>
+    <tu>
+      <tuv xml:lang="en"><seg>Member States must report annually.</seg></tuv>
+      <tuv xml:lang="it"><seg></seg></tuv>
+    </tu>
+    <tu>
+      <tuv xml:lang="en"><seg>Yes.</seg></tuv>
+      <tuv xml:lang="it"><seg>Sì, la Commissione ha approvato tutte le proposte presentate dagli Stati membri.</seg></tuv>
+    </tu>
+  </body>
+</tmx>
