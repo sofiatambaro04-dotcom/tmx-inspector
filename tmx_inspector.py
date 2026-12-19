@@ -10,7 +10,7 @@ XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
 # Codes that sometimes precede a segment and are not part of the translation
 PREFIX_PATTERNS = [
-    re.compile(r"^[«»\"']?\d{3,5}\s?[A-Z]\s?\d{4}\s?:\s*"),  # CELEX, e.g. "32004 D 0332:" or "395 R 0060:"
+    re.compile(r"^[«»\"']?\d{3,5}\s?[A-Z]\s?(\d{4})?\s?:\s*"),  # CELEX, e.g. "32004 D 0332:", "395 R 0060:", "12003 T:"
     re.compile(r"^\d{1,2}\.\d{1,2}:\s*"),                      # list codes, e.g. "4.72:"
     re.compile(r"^\d\s\d{2}\s[A-Z]\s?:\s*"),                    # codes such as "1 94 N:"
 ]
