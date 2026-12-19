@@ -2,10 +2,17 @@ import argparse
 import gzip
 import re
 import xml.etree.ElementTree as ET
+from collections import Counter
 
 import pandas as pd
 
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+# CELEX codes such as "32004 D 0332:" sometimes precede the text of a segment
+CELEX_PREFIX = re.compile(r"^\d{5}\s?[A-Z]\s?\d{4}\s?:\s*")
+
+# Very short segments are skipped by the length-ratio check
+MIN_LENGTH = 20
 
 
 def read_tmx(path, max_segments=None):
@@ -33,8 +40,13 @@ def read_tmx(path, max_segments=None):
     return pd.DataFrame(rows).fillna("")
 
 
-def extract_numbers(text):
-    return sorted(re.findall(r"\d+", text))
+def number_diff(src_text, tgt_text):
+    """Return the numbers found only in the source and only in the target."""
+    src_nums = Counter(re.findall(r"\d+", CELEX_PREFIX.sub("", src_text)))
+    tgt_nums = Counter(re.findall(r"\d+", CELEX_PREFIX.sub("", tgt_text)))
+    only_src = list((src_nums - tgt_nums).elements())
+    only_tgt = list((tgt_nums - src_nums).elements())
+    return " ".join(only_src), " ".join(only_tgt)
 
 
 def qa_checks(df, src, tgt):
@@ -43,14 +55,20 @@ def qa_checks(df, src, tgt):
     df["empty"] = (df[src] == "") | (df[tgt] == "")
     df["duplicate"] = df.duplicated(subset=[src, tgt])
     df["len_ratio"] = df[tgt].str.len() / df[src].str.len().clip(lower=1)
-    df["odd_ratio"] = ~df["empty"] & ((df["len_ratio"] < 0.5) | (df["len_ratio"] > 2))
-    df["number_mismatch"] = df[src].map(extract_numbers) != df[tgt].map(extract_numbers)
+    long_enough = df[src].str.len() >= MIN_LENGTH
+    df["odd_ratio"] = (
+        ~df["empty"] & long_enough & ((df["len_ratio"] < 0.5) | (df["len_ratio"] > 2))
+    )
+    diffs = [number_diff(s, t) for s, t in zip(df[src], df[tgt])]
+    df["only_src"] = [d[0] for d in diffs]
+    df["only_tgt"] = [d[1] for d in diffs]
+    df["number_mismatch"] = (df["only_src"] != "") | (df["only_tgt"] != "")
     return df
 
 
 def main():
     parser = argparse.ArgumentParser(description="Quality checks for TMX files")
-    parser.add_argument("tmx", help="path to the TMX file")
+    parser.add_argument("tmx", help="path to the TMX file (.tmx or .tmx.gz)")
     parser.add_argument("--src", default="en", help="source language code")
     parser.add_argument("--tgt", default="it", help="target language code")
     parser.add_argument("--out", default="suspicious_segments.csv", help="output CSV")
