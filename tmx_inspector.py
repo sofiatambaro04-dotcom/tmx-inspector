@@ -8,8 +8,15 @@ import pandas as pd
 
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
-# CELEX codes such as "32004 D 0332:" sometimes precede the text of a segment
-CELEX_PREFIX = re.compile(r"^\d{5}\s?[A-Z]\s?\d{4}\s?:\s*")
+# Codes that sometimes precede a segment and are not part of the translation
+PREFIX_PATTERNS = [
+    re.compile(r"^[«»\"']?\d{3,5}\s?[A-Z]\s?\d{4}\s?:\s*"),  # CELEX, e.g. "32004 D 0332:" or "395 R 0060:"
+    re.compile(r"^\d{1,2}\.\d{1,2}:\s*"),                      # list codes, e.g. "4.72:"
+    re.compile(r"^\d\s\d{2}\s[A-Z]\s?:\s*"),                    # codes such as "1 94 N:"
+]
+
+# Garbled text: CJK characters inside an English or Italian segment
+GARBLED = re.compile(r"[\u4e00-\u9fff]")
 
 # Very short segments are skipped by the length-ratio check
 MIN_LENGTH = 20
@@ -40,10 +47,16 @@ def read_tmx(path, max_segments=None):
     return pd.DataFrame(rows).fillna("")
 
 
+def strip_prefix(text):
+    for pattern in PREFIX_PATTERNS:
+        text = pattern.sub("", text)
+    return text
+
+
 def number_diff(src_text, tgt_text):
     """Return the numbers found only in the source and only in the target."""
-    src_nums = Counter(re.findall(r"\d+", CELEX_PREFIX.sub("", src_text)))
-    tgt_nums = Counter(re.findall(r"\d+", CELEX_PREFIX.sub("", tgt_text)))
+    src_nums = Counter(re.findall(r"\d+", strip_prefix(src_text)))
+    tgt_nums = Counter(re.findall(r"\d+", strip_prefix(tgt_text)))
     only_src = list((src_nums - tgt_nums).elements())
     only_tgt = list((tgt_nums - src_nums).elements())
     return " ".join(only_src), " ".join(only_tgt)
@@ -63,6 +76,7 @@ def qa_checks(df, src, tgt):
     df["only_src"] = [d[0] for d in diffs]
     df["only_tgt"] = [d[1] for d in diffs]
     df["number_mismatch"] = (df["only_src"] != "") | (df["only_tgt"] != "")
+    df["garbled_chars"] = df[src].str.contains(GARBLED) | df[tgt].str.contains(GARBLED)
     return df
 
 
@@ -82,7 +96,7 @@ def main():
         return
 
     df = qa_checks(df, args.src, args.tgt)
-    flags = ["empty", "duplicate", "odd_ratio", "number_mismatch"]
+    flags = ["empty", "duplicate", "odd_ratio", "number_mismatch", "garbled_chars"]
 
     print(f"Total segments: {len(df)}")
     for flag in flags:
